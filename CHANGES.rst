@@ -1,3 +1,13 @@
+v1.7.6 - December 04, 2026 - Authentication form cleanup
+--------------------------------------------------------------------------------
+
+- The token field should not have been visible on the admin login form before
+  we have an authenticated user.
+- When a user only has one device, we won't include the null option.
+- Various documentation updates to catch up with the deprecation of
+  match_token.
+
+
 v1.7.5 - October 16, 2026 - Revoke sessions for unconfirmed devices
 --------------------------------------------------------------------------------
 
