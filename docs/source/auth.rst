@@ -16,12 +16,17 @@ identified the user based on their username and password. Complicating this
 further is the fact some plugins are interactive, in which case verifying the
 user is at least a two-step process.
 
-Verifying a user can happen in one or two stages. One option is to require an
-OTP up front along with a password. Alternatively, we can accept single-factor
-authentication initially, but allow (or require) the user to provide a second
-factor later on. The following sections begin with the simpler strategies and
-proceed to the lower-level APIs that will allow you to implement more complex
-policies.
+Verifying a user always happens in two stages. You accept standard
+authentication initially (e.g. username/password), then prompt for the second
+factor, either immediately or in the future.
+
+.. warning::
+
+   django-otp provides a simple one-stop login view and form as a convenience,
+   but this will generally not give you the best user experience. They're fine
+   for prototypes or hobby projects, but for best results, you will want to
+   build your own flow using :class:`~django_otp.forms.OTPTokenForm` and/or
+   lower-level APIs.
 
 
 The Easy Way
@@ -74,8 +79,8 @@ Following is a sample template snippet that's designed for
         <div class="form-row"> {{ form.password.errors }}{{ form.password.label_tag }}{{ form.password }} </div>
         {% if form.get_user %}
         <div class="form-row"> {{ form.otp_device.errors }}{{ form.otp_device.label_tag }}{{ form.otp_device }} </div>
-        {% endif %}
         <div class="form-row"> {{ form.otp_token.errors }}{{ form.otp_token.label_tag }}{{ form.otp_token }} </div>
+        {% endif %}
         <div class="submit-row">
             <input type="submit" value="Log in"/>
             {% if form.get_user %}<input type="submit" name="otp_challenge" value="Get Challenge" />{% endif %}
