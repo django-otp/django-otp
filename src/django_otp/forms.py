@@ -209,10 +209,11 @@ class OTPAuthenticationFormMixin:
 
     @staticmethod
     def device_choices(user):
-        # Without a blank entry, a <select> always submits a real device by default.
-        return BLANK_CHOICE_DASH + list(
-            (d.persistent_id, d.name) for d in devices_for_user(user)
-        )
+        choices = [(d.persistent_id, d.name) for d in devices_for_user(user)]
+        if len(choices) != 1:
+            choices[0:0] = BLANK_CHOICE_DASH
+
+        return choices
 
 
 class OTPAuthenticationForm(OTPAuthenticationFormMixin, AuthenticationForm):
@@ -227,53 +228,37 @@ class OTPAuthenticationForm(OTPAuthenticationFormMixin, AuthenticationForm):
            :class:`~django.contrib.auth.forms.AuthenticationForm`.
         #. ``otp_device`` uses a :class:`~django.forms.Select` to allow the user
            to choose one of their registered devices. It will be empty as long
-           as ``form.get_user()`` is ``None`` and should generally be omitted
-           from the template in that case.
-        #. ``otp_token`` is the field for entering an OTP token. It should
-           always be included.
+           as ``form.get_user()`` is ``None``.
+        #. ``otp_token`` is the field for entering an OTP token.
 
-    In addition, if ``form.get_user()`` is not ``None``, the template should
-    include an additional submit button named ``otp_challenge``. Pressing this
-    button when ``otp_device`` is set to an interactive device will cause us to
-    generate a challenge value for the user. Pressing the challenge button with
-    a non-interactive device selected has no effect.
+    The second two fields should only be shown if ``form.get_user()`` is not
+    ``None``. Additionally, in this case the template should include an
+    additional submit button named ``otp_challenge``. Pressing this button when
+    ``otp_device`` is set to an interactive device will cause us to generate a
+    challenge value for the user. Pressing the challenge button with a
+    non-interactive device selected has no effect.
 
     The intended behavior of the form is as follows:
 
-        - Initially the ``username``, ``password``, and ``otp_token`` fields
-          should be visible. Validation of ``username`` and ``password`` is the
-          same as for :class:`~django.contrib.auth.forms.AuthenticationForm`.
-          If we are able to authenticate the user based on username and password,
-          then one of three things happens:
+        - Initially only the ``username`` and ``password`` fields should be
+          visible. Validation of ``username`` and ``password`` is the same as
+          for :class:`~django.contrib.auth.forms.AuthenticationForm`. If we are
+          able to authenticate the user based on username and password, then a
+          :exc:`~django.core.exceptions.ValidationError` will be raised, asking
+          for an OTP token. We will not guess by trying the token against each
+          of the user's devices in turn, since a successful login that way
+          would still count as a failed verification attempt against every
+          device that didn't match, which can throttle devices (such as static
+          recovery codes) that were never actually used.
 
-            - If the user did not submit an OTP token, a
-              :exc:`~django.core.exceptions.ValidationError` is raised
-              asking for one.
-
-            - If no device was selected -- which will be the case on the
-              first submission, since ``otp_device`` should be omitted from
-              the template until the user is known -- a
-              :exc:`~django.core.exceptions.ValidationError` is raised
-              asking the user to choose a device. We will not guess by
-              trying the token against each of the user's devices in turn,
-              since a successful login that way would still count as a
-              failed verification attempt against every device that didn't
-              match, which can throttle devices (such as static recovery
-              codes) that were never actually used.
-
-            - If a device was selected, we will verify the submitted token
-              against it. If it succeeds, then authentication is fully
-              successful and the user is logged in. Otherwise, a
-              :exc:`~django.core.exceptions.ValidationError` is raised.
-
-        - In either case, as long as the user is authenticated by their
-          password, ``form.get_user()`` will return the authenticated
+        - As long as the user is authenticated by their password,
+          ``form.get_user()`` will return the authenticated
           :class:`~django.contrib.auth.models.User` object. From here on, this
           documentation assumes that username/password authentication succeeds
-          on all subsequent submissions. If validation was not successful, then
-          the form will be displayed again and this time the template should be
-          sure to include the (now populated) ``otp_device`` field as well as
-          the ``otp_challenge`` submit button.
+          on all subsequent submissions. The form will be displayed again and
+          this time the template should be sure to include the (now populated)
+          ``otp_device`` field as well as ``otp_token`` and the
+          ``otp_challenge`` submit button.
 
         - The user will then have to choose a specific device to authenticate
           against (or accept the default). If they press the ``otp_challenge``

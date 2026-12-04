@@ -467,7 +467,7 @@ class LoginViewTestCase(TestCase):
         self.assertContains(response, 'Username:')
         self.assertContains(response, 'Password:')
         self.assertNotContains(response, 'OTP Device:')
-        self.assertContains(response, 'OTP Token:')
+        self.assertNotContains(response, 'OTP Token:')
         response = self.client.post(
             reverse('otpadmin:login'),
             data={

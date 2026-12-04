@@ -1,5 +1,15 @@
+import sys
+
 from django.contrib.auth.signals import user_logged_in
 from django.db import transaction
+
+if sys.version_info >= (3, 13):
+    from warnings import deprecated
+else:
+
+    def deprecated(_):
+        return lambda f: f
+
 
 DEVICE_ID_SESSION_KEY = 'otp_device_id'
 
@@ -73,6 +83,7 @@ def verify_token(user, device_id, token):
     return verified
 
 
+@deprecated("Tokens should always be validated against specific devices.")
 def match_token(user, token):
     """
     Attempts to verify a :term:`token` on every device attached to the given
