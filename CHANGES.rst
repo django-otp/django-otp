@@ -1,3 +1,13 @@
+Unreleased - Admin security fix
+--------------------------------------------------------------------------------
+
+- :class:`~django_otp.plugins.otp_hotp.admin.HOTPDeviceAdmin` and
+  :class:`~django_otp.plugins.otp_totp.admin.TOTPDeviceAdmin` no longer allow
+  filtering by the `key` field. Thanks to Ali Keshavarz.
+
+- The minimum Django version is officially bumped to 5.2.
+
+
 v1.7.6 - December 04, 2026 - Authentication form cleanup
 --------------------------------------------------------------------------------
 

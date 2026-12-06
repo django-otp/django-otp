@@ -92,6 +92,13 @@ class HOTPDeviceAdmin(admin.ModelAdmin):
             )
         return fieldsets
 
+    def lookup_allowed(self, lookup, value, request):
+        field = lookup.split('__', 1)[0]
+        if field == 'key':
+            return False
+
+        return super().lookup_allowed(lookup, value, request)
+
     def get_queryset(self, request):
         queryset = super().get_queryset(request)
         queryset = queryset.select_related('user')
