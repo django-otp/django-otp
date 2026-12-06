@@ -1,4 +1,4 @@
-Unreleased - Admin security fix
+v1.8.0 - December 06, 2026 - Admin security fix
 --------------------------------------------------------------------------------
 
 - :class:`~django_otp.plugins.otp_hotp.admin.HOTPDeviceAdmin` and
