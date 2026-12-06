@@ -172,6 +172,7 @@ class TOTPTest(TOTPDeviceMixin, TestCase):
         self.assertEqual(params['image'][0], image_url)
 
 
+@override_settings(OTP_ADMIN_HIDE_SENSITIVE_DATA=False)
 class TOTPAdminTest(TestCase):
     def setUp(self):
         """
@@ -260,6 +261,20 @@ class TOTPAdminTest(TestCase):
         self.assertNotIn('onerror=', content)
         self.assertIn('otp_totp/css/qrcode.css', content)
         self.assertIn('otp_totp/js/qrcode.js', content)
+
+    def test_key_filtering(self):
+        """
+        Filtering on the key value should never be allowed.
+        """
+        self._add_device_perms('view_totpdevice')
+        self.client.login(username='admin', password='password')
+        url = reverse('admin:otp_totp_totpdevice_changelist')
+
+        response = self.client.get(url + '?digits=6')
+        self.assertEqual(response.status_code, 200)
+
+        response = self.client.get(url + '?key__gt=0')
+        self.assertEqual(response.status_code, 400)
 
     @override_settings(OTP_ADMIN_HIDE_SENSITIVE_DATA=True)
     def test_sensitive_information_hidden_while_adding_device(self):

@@ -19,7 +19,7 @@ classifiers = [
     "Topic :: Software Development :: Libraries :: Python Modules",
 ]
 dependencies = [
-    "django >= 4.2",
+    "django >= 5.2",
 ]
 
 [project.optional-dependencies]
