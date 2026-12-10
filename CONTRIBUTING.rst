@@ -35,3 +35,9 @@ As always, remember that writing the code is often the least part of making a
 change. Understanding the problem and alternative approaches, writing good
 documentation, making a testing strategy, and demonstrating backward
 compatibility collectively tend to dwarf actually typing out the implementation.
+
+LLM Policy
+----------
+
+This project is 100% human-made. The output of LLMs (code, tests, documentation,
+etc.) will not be merged.
