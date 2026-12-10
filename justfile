@@ -75,3 +75,4 @@ release version *args:
     hatch clean
     hatch build
     hatch publish
+    git push --follow-tags
