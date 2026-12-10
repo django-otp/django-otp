@@ -133,8 +133,9 @@ class OTPAuthenticationFormMixin:
         # have the list of choices until we authenticate the user. Without the
         # following, an attacker could authenticate using some other user's OTP
         # device.
-        if (device is not None) and (device.user_id != user.pk):
-            device = None
+        if device is not None:
+            if (device.user_id != user.pk) or (not device.confirmed):
+                device = None
 
         return device
 
