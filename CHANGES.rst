@@ -1,3 +1,12 @@
+v1.8.1 - December 10, 2026 - Minor security fixes
+--------------------------------------------------------------------------------
+
+- Disallow admin filtering :class:`~django_otp.plugins.otp_email.models.EmailDevice`
+  by secret token.
+- Ignore unconfirmed devices in authentication forms.
+- Added an LLM policy to CONTRIBUTING.rst.
+
+
 v1.8.0 - December 06, 2026 - Admin security fix
 --------------------------------------------------------------------------------
 
