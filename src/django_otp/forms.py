@@ -132,8 +132,11 @@ class OTPAuthenticationFormMixin:
         # SECURITY: The form doesn't validate otp_device for us, since we don't
         # have the list of choices until we authenticate the user. Without the
         # following, an attacker could authenticate using some other user's OTP
-        # device.
-        if (device is not None) and (device.user_id != user.pk):
+        # device. Unconfirmed devices are never offered as choices, so they
+        # must not be accepted either.
+        if (device is not None) and (
+            (device.user_id != user.pk) or (not device.confirmed)
+        ):
             device = None
 
         return device

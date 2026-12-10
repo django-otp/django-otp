@@ -1,3 +1,12 @@
+Unreleased - Ignore unconfirmed devices in authentication forms
+--------------------------------------------------------------------------------
+
+- :class:`~django_otp.forms.OTPAuthenticationForm` and
+  :class:`~django_otp.admin.OTPAdminAuthenticationForm` no longer accept a
+  token (or generate a challenge) for an unconfirmed device, matching
+  :class:`~django_otp.forms.OTPTokenForm` and the middleware.
+
+
 v1.8.0 - December 06, 2026 - Admin security fix
 --------------------------------------------------------------------------------
 

@@ -5,6 +5,7 @@ from django.db import IntegrityError
 from django.test import RequestFactory
 from django.test.utils import override_settings
 
+from django_otp.admin import OTPAdminAuthenticationForm
 from django_otp.forms import OTPAuthenticationForm
 from django_otp.test_utils import TestCase, ThrottlingTestMixin, TimestampTestMixin
 
@@ -143,6 +144,42 @@ class AuthFormTest(TestCase):
         alice = form.get_user()
         self.assertEqual(alice.get_username(), 'alice')
         self.assertIsNone(alice.otp_device)
+
+    def test_unconfirmed_device(self):
+        alice = self.User.objects.get_by_natural_key('alice')
+        device = alice.staticdevice_set.create(confirmed=False)
+        device.token_set.create(token='pending1')
+        data = {
+            'username': 'alice',
+            'password': 'password',
+            'otp_device': device.persistent_id,
+            'otp_token': 'pending1',
+        }
+        form = OTPAuthenticationForm(None, data)
+
+        self.assertFalse(form.is_valid())
+        alice = form.get_user()
+        self.assertEqual(alice.get_username(), 'alice')
+        self.assertIsNone(alice.otp_device)
+        self.assertTrue(device.token_set.filter(token='pending1').exists())
+
+    def test_unconfirmed_device_admin_form(self):
+        alice = self.User.objects.get_by_natural_key('alice')
+        alice.is_staff = True
+        alice.save()
+        device = alice.staticdevice_set.create(confirmed=False)
+        device.token_set.create(token='pending1')
+        data = {
+            'username': 'alice',
+            'password': 'password',
+            'otp_device': device.persistent_id,
+            'otp_token': 'pending1',
+        }
+        form = OTPAdminAuthenticationForm(None, data)
+
+        self.assertFalse(form.is_valid())
+        self.assertIsNone(form.get_user().otp_device)
+        self.assertTrue(device.token_set.filter(token='pending1').exists())
 
     def test_specific_device_fail(self):
         data = {
