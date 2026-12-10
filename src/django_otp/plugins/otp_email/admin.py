@@ -51,6 +51,13 @@ class EmailDeviceAdmin(admin.ModelAdmin):
         ),
     ]
 
+    def lookup_allowed(self, lookup, value, request):
+        field = lookup.split('__', 1)[0]
+        if field == 'token':
+            return False
+
+        return super().lookup_allowed(lookup, value, request)
+
 
 # Somehow this is getting imported twice, triggering a useless exception.
 try:
