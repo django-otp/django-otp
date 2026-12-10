@@ -144,6 +144,21 @@ class AuthFormTest(TestCase):
         self.assertEqual(alice.get_username(), 'alice')
         self.assertIsNone(alice.otp_device)
 
+    def test_unconfirmed_device(self):
+        StaticDevice.objects.filter(id=1).update(confirmed=False)
+        data = {
+            'username': 'alice',
+            'password': 'password',
+            'otp_device': 'otp_static.staticdevice/1',
+            'otp_token': 'alice1',
+        }
+        form = OTPAuthenticationForm(None, data)
+
+        self.assertFalse(form.is_valid())
+        alice = form.get_user()
+        self.assertEqual(alice.get_username(), 'alice')
+        self.assertIsNone(alice.otp_device)
+
     def test_specific_device_fail(self):
         data = {
             'username': 'alice',
