@@ -2,9 +2,12 @@ from datetime import timedelta
 
 from freezegun import freeze_time
 
+from django.contrib.auth.models import Permission
+from django.contrib.contenttypes.models import ContentType
 from django.core import mail
 from django.db import IntegrityError
 from django.test.utils import override_settings
+from django.urls import reverse
 
 from django_otp.forms import OTPAuthenticationForm
 from django_otp.test_utils import (
@@ -247,6 +250,50 @@ class EmailTest(EmailDeviceMixin, TestCase):
 
         self.assertEqual(len(mail.outbox), 1)
         self.assertEqual(mail.outbox[0].to, ['alice2@example.com'])
+
+
+@override_settings(OTP_ADMIN_HIDE_SENSITIVE_DATA=False)
+class EmailAdminTest(TestCase):
+    def setUp(self):
+        """
+        Create a device at the fourth time step. The current token is 154567.
+        """
+        try:
+            self.admin = self.create_user(
+                'admin', 'password', email='admin@example.com', is_staff=True
+            )
+        except IntegrityError:
+            self.skipTest("Unable to create test user.")
+        else:
+            self.device = self.admin.emaildevice_set.create()
+
+    def test_token_filtering(self):
+        """
+        Filtering on the key value should never be allowed.
+        """
+        self._add_device_perms('view_emaildevice')
+        self.client.login(username='admin', password='password')
+        url = reverse('admin:otp_email_emaildevice_changelist')
+
+        response = self.client.get(url + '?email__gt=a')
+        self.assertEqual(response.status_code, 200)
+
+        response = self.client.get(url + '?token__gt=a')
+        self.assertEqual(response.status_code, 400)
+
+    #
+    # Helpers
+    #
+
+    def _add_device_perms(self, *codenames):
+        ct = ContentType.objects.get_for_model(EmailDevice)
+
+        perms = [
+            Permission.objects.get(content_type=ct, codename=codename)
+            for codename in codenames
+        ]
+
+        self.admin.user_permissions.add(*perms)
 
 
 @override_settings(
