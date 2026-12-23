@@ -689,3 +689,76 @@ class AddStaticTokenTestCase(TestCase):
         )
         self.assertEqual(token, 'secret-token')
         self.assertEqual(static_token.device, device)
+
+
+class OTPRequiredMixinTestCase(TestCase):
+    def setUp(self):
+        self.factory = RequestFactory()
+        try:
+            self.alice = self.create_user('alice', 'password')
+            self.bob = self.create_user('bob', 'password')
+        except IntegrityError:
+            self.skipTest("Unable to create a test user.")
+        self.device = self.alice.staticdevice_set.create()
+        self.device.token_set.create(token='valid')
+
+    def _make_view(self, **mixin_kwargs):
+        from django.http import HttpResponse
+        from django.views import View
+
+        from django_otp.mixins import OTPRequiredMixin
+
+        class ProtectedView(OTPRequiredMixin, View):
+            def get(self, request, *args, **kwargs):
+                return HttpResponse('ok')
+
+        for key, value in mixin_kwargs.items():
+            setattr(ProtectedView, key, value)
+        return ProtectedView.as_view()
+
+    def _request(self, user, verified=False):
+        request = self.factory.get('/secret/')
+        request.user = user
+        user.is_verified = lambda: verified
+        return request
+
+    @override_settings(OTP_LOGIN_URL='/otp-login/')
+    def test_anonymous_redirects_to_otp_login_url(self):
+        response = self._make_view()(self._request(AnonymousUser()))
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response['Location'], '/otp-login/?next=/secret/')
+
+    @override_settings(OTP_LOGIN_URL='/otp-login/')
+    def test_unverified_with_device_redirects(self):
+        response = self._make_view()(self._request(self.alice, verified=False))
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response['Location'], '/otp-login/?next=/secret/')
+
+    @override_settings(OTP_LOGIN_URL='/otp-login/')
+    def test_verified_user_allowed(self):
+        response = self._make_view()(self._request(self.alice, verified=True))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.content, b'ok')
+
+    @override_settings(OTP_LOGIN_URL='/otp-login/')
+    def test_if_configured_allows_user_without_device(self):
+        response = self._make_view(if_configured=False)(self._request(self.bob))
+        self.assertEqual(response.status_code, 302)
+
+        response = self._make_view(if_configured=True)(self._request(self.bob))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.content, b'ok')
+
+        # Still blocks user who has a device when unverified.
+        response = self._make_view(if_configured=True)(self._request(self.alice))
+        self.assertEqual(response.status_code, 302)
+
+    def test_custom_login_url_and_raise_exception(self):
+        response = self._make_view(login_url='/custom/')(self._request(AnonymousUser()))
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response['Location'], '/custom/?next=/secret/')
+
+        from django.core.exceptions import PermissionDenied
+
+        with self.assertRaises(PermissionDenied):
+            self._make_view(raise_exception=True)(self._request(self.alice))
